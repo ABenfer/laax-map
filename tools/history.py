@@ -16,12 +16,12 @@ for wy in range(2016, 2026):
         with zipfile.ZipFile(z) as f:
             for n in sorted(f.namelist()):
                 if not n.endswith('.nc'): continue
-                f.extract(n, d); c = netCDF4.Dataset(d + '/' + n); t = c['time']; T = netCDF4.num2date(t[:], t.units, getattr(t, 'calendar', 'standard'))
+                f.extract(n, d); c = netCDF4.Dataset(d + '/' + n); t = c['time']; T = netCDF4.num2date(t[:], getattr(t, 'units', getattr(t, 'unit', '')), getattr(t, 'calendar', 'standard'))
                 if T[0].month in (6, 7, 8, 9, 10): c.close(); os.remove(d + '/' + n); continue
                 e, r = np.array(c['easting'][:], float), np.array(c['northing'][:], float)
                 if e.min() > 1e6: e -= 2e6; r -= 1e6
                 h = c['hs']
-                if meta is None: print(n, h.dimensions, h.shape, h.units, 'easting', e[:3], 'northing', r[:3], c['easting'].ncattrs(), [str(getattr(c, a))[:90] for a in c.ncattrs()][:12])
+                if meta is None: print(n, h.dimensions, h.shape, {a: str(getattr(h, a))[:60] for a in h.ncattrs()}, 'easting', e[:3], 'northing', r[:3], c['easting'].ncattrs(), [str(getattr(c, a))[:90] for a in c.ncattrs()][:12])
                 i = np.where((e > E0) & (e < E1))[0]; j = np.where((r > N0) & (r < N1))[0]; flip = r[j[0]] < r[j[-1]]
                 if meta is None: meta = dict(e0=float(e[i[0]]), n0=float(r[j].max()), step=float(abs(e[1] - e[0])), nx=len(i), ny=len(j))
                 pt = [(int(np.abs(r - lv03(s['lat'], s['lon'])[1]).argmin()), int(np.abs(e - lv03(s['lat'], s['lon'])[0]).argmin())) for s in ST]
