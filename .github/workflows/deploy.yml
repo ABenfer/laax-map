@@ -4,11 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # the SLF publishes at 17:00 and, in winter, at 8:00 (Swiss time)
-    - cron: '20 7 * * *'
-    - cron: '20 9 * * *'
-    - cron: '20 16 * * *'
-    - cron: '20 18 * * *'
+    # The SLF publishes at 17:00 and, in winter, at 8:00 (Swiss time). GitHub often starts scheduled
+    # runs hours late or skips them, so this asks every hour of the ski day, off the busy full hour.
+    - cron: '23 4-21 * * *'
+    - cron: '47 6,7,15,16 * * *'
 permissions:
   contents: read
   pages: write

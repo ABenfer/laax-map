@@ -1,0 +1,100 @@
+[
+{
+"code": "CMA2",
+"name": "La Fuorcla",
+"elev": 2325,
+"lat": 46.8468715389,
+"lon": 9.1834549366
+},
+{
+"code": "ELM2",
+"name": "Chüebodensee",
+"elev": 2058,
+"lat": 46.9356087844,
+"lon": 9.1365005833
+},
+{
+"code": "MUT2",
+"name": "Mutten",
+"elev": 2481,
+"lat": 46.8587579889,
+"lon": 9.0174835389
+},
+{
+"code": "ENG2",
+"name": "Fitteren",
+"elev": 2162,
+"lat": 46.992781719,
+"lon": 9.1894476808
+},
+{
+"code": "TUM2",
+"name": "Val Miez",
+"elev": 2191,
+"lat": 46.7810661513,
+"lon": 9.0214677369
+},
+{
+"code": "TAM2",
+"name": "Wildsee",
+"elev": 2468,
+"lat": 46.9683642525,
+"lon": 9.3909247472
+},
+{
+"code": "TAM3",
+"name": "Schaftäli",
+"elev": 2166,
+"lat": 46.8909840671,
+"lon": 9.4581666399
+},
+{
+"code": "VLS2",
+"name": "Alp Calasa",
+"elev": 2064,
+"lat": 46.674410774,
+"lon": 9.2052412263
+},
+{
+"code": "5PL0",
+"name": "Plaun Laax",
+"elev": 1630,
+"lat": 46.8455564182,
+"lon": 9.2312379385
+},
+{
+"code": "5SI0",
+"name": "Siat",
+"elev": 1273,
+"lat": 46.7898476162,
+"lon": 9.1637266023
+},
+{
+"code": "3EL0",
+"name": "Elm",
+"elev": 1690,
+"lat": 46.9274780062,
+"lon": 9.1520169627
+},
+{
+"code": "5OB0",
+"name": "Obersaxen",
+"elev": 1420,
+"lat": 46.7473278223,
+"lon": 9.110950481
+},
+{
+"code": "3BR0",
+"name": "Braunwald",
+"elev": 1310,
+"lat": 46.9381312649,
+"lon": 8.988421933
+},
+{
+"code": "5IG0",
+"name": "Innerglas",
+"elev": 1820,
+"lat": 46.6799577876,
+"lon": 9.3283677064
+}
+]

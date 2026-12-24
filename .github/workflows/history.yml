@@ -1,0 +1,26 @@
+name: Cut out past winters (one-off)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/history.py]
+permissions:
+  contents: write
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy netCDF4
+      - run: python tools/history.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/history.bin.gz tools/history.json
+          git commit -m "Snow depth of past winters, cut to the area"
+          git pull --rebase
+          git push
