@@ -25,9 +25,7 @@ for wy in range(2016, 2026):
                 i = np.where((e > E0) & (e < E1))[0]; j = np.where((r > N0) & (r < N1))[0]; flip = r[j[0]] < r[j[-1]]
                 if meta is None: meta = dict(e0=float(e[i[0]]), n0=float(r[j].max()), step=float(abs(e[1] - e[0])), nx=len(i), ny=len(j))
                 pt = [(int(np.abs(r - lv03(s['lat'], s['lon'])[1]).argmin()), int(np.abs(e - lv03(s['lat'], s['lon'])[0]).argmin())) for s in ST]
-                assert h.dimensions[0] == 'time', h.dimensions
-                A = np.ma.filled(h[:], np.nan).astype('f4'); tr = h.dimensions[1] == 'easting'
-                if tr: A = A.transpose(0, 2, 1)
+                A = np.ma.filled(h[:], np.nan).astype('f4').transpose([h.dimensions.index(q) for q in ('time', 'northing', 'easting')])
                 for k in range(0, len(T), 2):
                     g = A[k][np.ix_(j, i)]; g = g[::-1] if flip else g
                     grids.append(np.where(np.isnan(g), 255, np.clip(np.round(g * 50), 0, 254)).astype('u1')); days.append(T[k].strftime('%Y-%m-%d')); points.append([None if np.isnan(A[k][p]) else round(float(A[k][p]) * 100, 1) for p in pt])
