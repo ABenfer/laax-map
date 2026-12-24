@@ -27,5 +27,9 @@ export function station(rows, now = Date.now()) {
 if (import.meta.url === 'file://' + process.argv[1]) {
   const [b, m] = await Promise.all([get('https://aws.slf.ch/api/bulletin/caaml/en/json'), get(`https://measurement-api.slf.ch/public/api/imis/station/${STATION}/measurements`).catch(e => (console.warn('Station not available:', e.message), []))]);
   const c = { region: 'Flims', source: 'WSL Institute for Snow and Avalanche Research SLF, www.slf.ch, CC BY 4.0', ...convert(b), station: station(m) };
+  try { // snow depth is an extra: without it the page still goes out, and says that there are no measurements
+    const { make } = await import('./depth.mjs'), api = 'https://measurement-api.slf.ch/public/api/', [auto, plots] = await Promise.all([get(api + 'imis/daily-snow'), get(api + 'study-plot/measurements')]), d = make(auto, plots);
+    fs.writeFileSync('site/data/depth.json', JSON.stringify(d)); console.log(d ? `Snow depth for ${d.date} from ${d.used} stations, typical error ${d.err} cm` : 'Snow depth: too few measurements', d?.points);
+  } catch (e) { console.warn('::warning::Snow depth not available:', e.message); fs.writeFileSync('site/data/depth.json', 'null'); }
   fs.writeFileSync(OUT, JSON.stringify(c, null, 1)); console.log(c.bulletin ? `Level ${c.bulletin.level}, valid until ${c.bulletin.to}` : 'No valid bulletin', c.station);
 }

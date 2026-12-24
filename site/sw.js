@@ -1,5 +1,5 @@
 // Keeps the map usable without a signal. The page and the snow data come fresh from the network when there is one.
-const C = 'ski-map-v1', ALL = ["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "data/conditions.json", "data/huts.json", "data/ski.json", "data/terrain.json", "index.html", "js/app.js", "js/controls.js", "js/freeride.js", "js/models.js", "js/piste.js", "js/router.js", "js/scene.js", "vendor/inter.woff2", "vendor/three.module.min.js"];
+const C = 'ski-map-v2', ALL = ["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "data/conditions.json", "data/depth.json", "data/huts.json", "data/ski.json", "data/terrain.json", "index.html", "js/app.js", "js/controls.js", "js/freeride.js", "js/models.js", "js/piste.js", "js/router.js", "js/scene.js", "vendor/inter.woff2", "vendor/three.module.min.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(ALL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C && n.startsWith('ski-map')).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -89,7 +89,11 @@ vec3 air(vec3 c, vec3 p){
 const TERRAIN_V = `
 varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 const TERRAIN_F = `
-varying vec3 vP; uniform sampler2D uNrm, uAux, uGroom, uNoise, uDose; uniform float uLens, uLensA, uDays, uZoneOn, uZoneH, uAsp[8];
+varying vec3 vP; uniform sampler2D uNrm, uAux, uGroom, uNoise, uDose, uDepth; uniform vec4 uDepR; uniform float uLens, uLensA, uDays, uZoneOn, uZoneH, uAsp[8];
+vec3 depthCol(float d){                                       // snow depth classes in cm, same colours as DEPTH in freeride.js
+  vec3 k = d < 30. ? vec3(.80,.94,.86) : d < 60. ? vec3(.50,.84,.88) : d < 90. ? vec3(.22,.62,.90) : d < 120. ? vec3(.13,.36,.84) : d < 160. ? vec3(.30,.18,.70) : d < 200. ? vec3(.56,.12,.62) : vec3(.84,.10,.46);
+  return pow(k, vec3(2.2));
+}
 vec3 slopeCol(float a){                                         // the classes used on Swiss slope maps: 30, 35, 40, 45 degrees
   vec3 y = vec3(.98, .80, .02), o = vec3(.98, .36, .02), r = vec3(.85, .02, .06), v = vec3(.40, .06, .55); float w = max(fwidth(a), .15);
   return mix(mix(mix(y, o, smoothstep(35. - w, 35. + w, a)), r, smoothstep(40. - w, 40. + w, a)), v, smoothstep(45. - w, 45. + w, a));
@@ -131,6 +135,9 @@ void main(){
       float zone = uZoneOn * uAsp[k] * smoothstep(uZoneH - 8., uZoneH + 8., hgt), st = (vP.x + vP.z * .6 + hgt * 1.3) / clamp(dist * .012, 7., 90.), fs = fwidth(st);
       float hat = zone * (1. - smoothstep(.16, .16 + fs * 1.5, abs(fract(st) - .5))) * (1. - smoothstep(.4, .9, fs));
       vec3 k3 = slopeCol(ang) * lit; k3 = mix(k3, k3 * .38, hat * .75); c = mix(c, k3, a * mix(uZoneOn > .5 ? .34 : .62, .84, zone) * uLensA);
+    } else if (uLens > 2.5) {                                   // estimated snow depth, blended a little across class edges
+      vec2 t = (vP.xz - uDepR.xy) / uDepR.zw; float d = texture2D(uDepth, t).r, f = clamp(fwidth(d) * .8, .6, 9.);
+      vec3 k3 = (depthCol(d - f) + depthCol(d) + depthCol(d + f)) / 3.; c = mix(c, k3 * (.45 + lit * .5), smoothstep(6., 14., d) * .90 * uLensA * (1. - rock * .55));
     } else {                                                    // snow: little sun since the last snowfall and enough height = likely still soft
       float q = 1. - smoothstep(.4, 4.2, texture2D(uDose, uv).r * 9. * (.7 + .15 * uDays)); q = clamp(q - (1. - smoothstep(1300., 1900., hgt)) * .5, 0., 1.);
       vec3 cold = vec3(.05, .30, .95), mid = vec3(.86, .90, .95), sun = vec3(.98, .56, .10); vec3 k3 = q > .5 ? mix(mid, cold, (q - .5) * 2.) : mix(sun, mid, q * 2.);
@@ -321,7 +328,7 @@ export class Scene {
     this.sdpr = Math.min(devicePixelRatio || 1, 2.5); this.mdpr = Math.min(this.sdpr, this.lite ? 2 : 1.75); this.dpr = this.sdpr; R.setPixelRatio(this.dpr); this.frames = 0;
     this.S = new THREE.Scene(); this.C = new THREE.PerspectiveCamera(38, 1, 20, 60000);
     const v3 = () => ({ value: new THREE.Vector3() });
-    this.U = { uSun: v3(), uSunCol: v3(), uSky: v3(), uGround: v3(), uHor: v3(), uZen: v3(), uDay: { value: 1 }, uCam: v3(), uShade: { value: null }, uNrm: { value: null }, uAux: { value: null }, uGroom: { value: null }, uNoise: { value: null }, uDose: { value: null }, uLens: { value: 0 }, uLensA: { value: 1 }, uDays: { value: 2 }, uZoneOn: { value: 0 }, uZoneH: { value: 2000 }, uAsp: { value: [0, 0, 0, 0, 0, 0, 0, 0] } };
+    this.U = { uSun: v3(), uSunCol: v3(), uSky: v3(), uGround: v3(), uHor: v3(), uZen: v3(), uDay: { value: 1 }, uCam: v3(), uShade: { value: null }, uNrm: { value: null }, uAux: { value: null }, uGroom: { value: null }, uNoise: { value: null }, uDose: { value: null }, uDepth: { value: null }, uDepR: { value: new THREE.Vector4(0, 0, 1, 1) }, uLens: { value: 0 }, uLensA: { value: 1 }, uDays: { value: 2 }, uZoneOn: { value: 0 }, uZoneH: { value: 2000 }, uAsp: { value: [0, 0, 0, 0, 0, 0, 0, 0] } };
     this.minutes = 660; this.built = build(terrain, VE, ski); this.pullK = this.lite ? 7 : 2.2;
     this.maps(); this.sky(); this.land(); this.pistes(); this.lifts(); this.forest(); this.villages(); this.huts();
     this.K = new Controls(this.C, canvas, terrain, VE, [-8300, 7600, -7000, 7600], () => { this.fly = null; }, () => this.wake()); this.rideInput();
@@ -594,6 +601,11 @@ export class Scene {
   setLayer(m) { this.layer = m; this.pmesh.material.uniforms.uWide.value = m === 'f' ? 1.55 : 1; this.uMode.value = { all: 0, p: 1, l: 2, h: 1, f: 1 }[m] ?? 0; this.wake(); }
   setDose(suns) {                                        // direct sun over one clear day, added up hour by hour
     const R = this.R; R.setRenderTarget(this.doseRT); R.setClearColor(0, 1); R.clear(); R.autoClear = false; for (const s of suns) { if (s.y <= .05) continue; this.doseSun.uSun.value.set(s.x, s.y, s.z); R.render(this.doseQuad, this.quadCam); } R.autoClear = true; R.setRenderTarget(null); this.wake();
+  }
+  setDepth(D) {                                          // 250 m grid, smoothed to 62 m so that the edges do not look like steps
+    const k = 4, W = (D.nx - 1) * k + 1, H = (D.ny - 1) * k + 1, a = new Uint16Array(W * H), g = (i, j) => Math.max(0, D.v[Math.min(D.ny - 1, Math.max(0, j)) * D.nx + Math.min(D.nx - 1, Math.max(0, i))]), B = t => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = x / k | 0, j = y / k | 0, u = B(x % k / k), v = B(y % k / k); let s = 0; for (let m = 0; m < 4; m++) for (let n = 0; n < 4; n++) s += v[m] * u[n] * g(i + n - 1, j + m - 1); a[y * W + x] = THREE.DataUtils.toHalfFloat(s); }
+    const t = new THREE.DataTexture(a, W, H, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const px = D.step / k; this.U.uDepth.value = t; this.U.uDepR.value.set(D.x0 - px / 2, D.z0 - px / 2, W * px, H * px); this.wake();
   }
   setLens(n, z) { const U = this.U; U.uLens.value = n; U.uZoneOn.value = z ? 1 : 0; if (z) { U.uZoneH.value = z.above; U.uAsp.value = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(a => +z.aspects.includes(a)); } this.wake(); }
   home(jump) {
